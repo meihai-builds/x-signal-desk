@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X Signal Desk · X 热点摘要台</title>
+  <meta name="description" content="Turn noisy X discussion into a cited digest: local post analysis plus Grok x_search briefs.">
+  <meta property="og:title" content="X Signal Desk">
+  <meta property="og:description" content="Turn noisy X discussion into a cited digest: local post analysis plus Grok x_search briefs.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="docs/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">X SIGNAL DESK</p>
+      <h1>X 热点摘要台</h1>
+      <p class="lede">X 上一个话题刷几百帖，真正有用的信息只有几条。
+        把帖子贴进来先在本地去重、聚类、排互动；需要实时搜索时，
+        一键生成 Grok 审读提示词，或用自己的 xAI API Key 调用 Grok 的
+        <code>x_search</code> 工具，拿到带原帖引用的摘要。</p>
+      <p class="privacy">本地分析不上传任何数据。API Key 只用于当次请求，不会被保存。</p>
+    </div>
+    <div class="hero-actions">
+      <button id="loadSample" class="primary" type="button">载入示例</button>
+      <button id="clearAll" type="button">清空</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel" aria-label="输入">
+      <h2>话题</h2>
+      <div class="field">
+        <label for="topic">要追踪的话题</label>
+        <input id="topic" type="text" placeholder="例如：Grok for Builders 免费 Ultra">
+      </div>
+      <div class="grid-two">
+        <div class="field">
+          <label for="timeframe">时间范围</label>
+          <select id="timeframe">
+            <option value="the last 6 hours">最近 6 小时</option>
+            <option value="the last 24 hours" selected>最近 24 小时</option>
+            <option value="the last 3 days">最近 3 天</option>
+            <option value="the last 7 days">最近 7 天</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="language">摘要语言</label>
+          <select id="language">
+            <option value="Chinese" selected>中文</option>
+            <option value="English">English</option>
+            <option value="Japanese">日本語</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="focus">关注点 <span>可选</span></label>
+        <input id="focus" type="text" placeholder="例如：申请条件、是否真的免费、截止时间">
+      </div>
+      <div class="grid-two">
+        <div class="field">
+          <label for="allowedHandles">只看这些账号 <span>可选，逗号分隔</span></label>
+          <input id="allowedHandles" type="text" placeholder="@grok, @xai">
+        </div>
+        <div class="field">
+          <label for="excludedHandles">排除这些账号 <span>与上一项二选一</span></label>
+          <input id="excludedHandles" type="text" placeholder="@spam_account">
+        </div>
+      </div>
+
+      <h2>帖子（本地分析）</h2>
+      <div class="field">
+        <label for="posts">粘贴帖子 <span>支持 JSON / CSV / 纯文本，帖子之间空一行</span></label>
+        <textarea id="posts" rows="15" spellcheck="false"
+          placeholder="@someone&#10;帖子正文 #话题&#10;❤ 1.2k 🔁 300 👁 2万&#10;&#10;@another&#10;另一条帖子……"></textarea>
+      </div>
+      <div class="toolbar">
+        <button id="exportReport" type="button">导出本地摘要 .md</button>
+        <label class="button-like" for="importFile">导入帖子文件</label>
+        <input id="importFile" type="file" accept=".json,.csv,.txt,.md" hidden>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="摘要">
+      <div class="report-head">
+        <h2>本地信号</h2>
+        <div id="stats" class="stats"></div>
+      </div>
+      <div id="sentiment"></div>
+      <div id="terms"></div>
+      <div id="clusters" class="clusters"></div>
+      <div id="topPosts"></div>
+
+      <hr>
+      <h2>Grok 实时摘要</h2>
+      <p class="hint">本地分析只能处理你贴进来的帖子。实时热点需要 Grok 去 X 上搜：
+        复制提示词到 Grok 对话里，或者填自己的 xAI API Key 直接调用
+        Responses API 的 <code>x_search</code> 工具。摘要会要求逐条附原帖链接，
+        并把事实和传言分开。</p>
+      <div class="toolbar">
+        <button id="copyPrompt" class="primary" type="button">复制 Grok 摘要提示词</button>
+      </div>
+      <div class="grid-two settings">
+        <div class="field">
+          <label for="apiKey">xAI API Key <span>不保存</span></label>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="xai-...">
+        </div>
+        <div class="field">
+          <label for="model">模型</label>
+          <input id="model" type="text" value="grok-4.7" spellcheck="false">
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="runGrok" type="button">用 Grok API 生成摘要</button>
+        <span id="grokStatus" class="hint" role="status"></span>
+      </div>
+      <pre id="grokOutput" class="grok-output" hidden></pre>
+      <div id="citations"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>X Signal Desk · 开源工具，MIT License · 与 X Corp. / xAI 无隶属关系</p>
+  </footer>
+
+  <script src="src/signal.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

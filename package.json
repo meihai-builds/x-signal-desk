@@ -1,0 +1,11 @@
+{
+  "name": "x-signal-desk",
+  "version": "0.1.0",
+  "description": "Turn noisy X discussion into a cited digest: local post analysis plus Grok x_search briefs.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}
